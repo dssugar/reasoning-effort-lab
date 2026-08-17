@@ -47,6 +47,8 @@ llama.cpp の `reasoning_effort` を 4 水準で振って、**思考の長さで
 確定値は `results/react-hard.txt` 末尾の再採点ブロック)。記事はタイトルを
 「Qwen3.8-27B の reasoning_effort を変えると何が変わるか」にし、hard を本編
 §5 に統合、**採点方法の節は削って README に寄せた**(記事は「何が変わるか」に
-絞る方針)。残件なし(⚠️ Zenn 連携はまだ = 公開されていない)。
+絞る方針)。**Zenn 公開済み**: `~/zenn/articles/reasoning-effort-measured.md` に
+写しを置いて push した(原稿の正本はこちらの `articles/`。直すときはこちらを
+直してから zenn 側へコピーし直す)。残件なし。
 hard 走行中にサーバが一過性の 500 を 2 回返したため、react_probe は失敗走行を
 1 回だけリトライし、post() はエラー本文を例外に載せるようにしてある。
