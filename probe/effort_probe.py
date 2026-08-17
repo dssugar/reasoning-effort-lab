@@ -60,7 +60,13 @@ QUALITY_TASKS = [
 def post(path: str, body: dict, timeout: float = 600):
     req = urllib.request.Request(f"{URL}{path}", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(req, timeout=timeout))
+    try:
+        return json.load(urllib.request.urlopen(req, timeout=timeout))
+    except urllib.error.HTTPError as e:
+        # 本文を捨てると 500 の原因(テンプレの raise_exception など)が
+        # 二度と分からない。読めるだけ読んで例外に載せ直す
+        detail = e.read().decode("utf-8", "replace")[:500]
+        raise RuntimeError(f"HTTP {e.code} {path}: {detail}") from e
 
 
 def tokens(text: str) -> int:
