@@ -7,8 +7,21 @@ Qwen3.8-27B (Q4_K_M) を `llama-server --jinja` で立てた OpenAI 互換の口
     URL=http://127.0.0.1:8005 python3 probe/inspect_template.py   # 水準が何を注入するか
     N=5 python3 probe/effort_probe.py cost                        # 思考量・時間・length 死
     N=5 python3 probe/effort_probe.py quality                     # 正答(型破り問題)
+    N=5 python3 probe/react_probe.py ceiling                      # 道具つき: 天井の実演
+    N=5 python3 probe/react_probe.py quality                      # 道具つき: 型破り問題
 
 `results/` は手元の実行結果そのまま。記事は `articles/`。
+
+## 道具(ReAct)側の再現条件
+
+`react_probe.py` はモデルに python ツールを持たせる。砂場は **docker の公開
+イメージ 1 行**で、ビルドも custom image も要らない:
+
+    docker run --rm --network none -i python:3.12-alpine python -
+
+⚠️ `--local` を付けるとホストの python で直接実行する。**モデルが書いたコードを
+自分の機械で走らせる**ことになるので既定にしていない。docker があれば
+`git clone` だけで両方の設定を再現できる。
 
 ## 測って分かったこと(要点)
 
@@ -17,8 +30,11 @@ Qwen3.8-27B (Q4_K_M) を `llama-server --jinja` で立てた OpenAI 互換の口
   500**(`none` はテンプレの手前で llama.cpp が thinking off に変換する)。
 - **`low` は `medium` より長く考える**。「簡潔に」の一節を刺す分、何も刺さない
   `medium`(= 素の思考量)より思考トークンが増える。名前の直感と逆。
-- **正答は水準名ではなく思考トークン量に単調**。ただし有意に言えるのは
-  「切ると落ちる」まで(`medium` と `xhigh` の差はこの N では出ない)。
+- 効くのは **切るか切らないか**だけ。道具なしで `none` 4/15 vs `xhigh` 12/15
+  (p=.009)、道具ありで `none` 10/15 vs 他 3 水準すべて 15/15(p=.042)。
+  一方**思考ありどうしの差は全対 p=1.000〜.682 で出ない**。
+- **絞った思考は消えず別の場所に出る**。隠れ思考を切ると、途中の本文とツール引数が
+  536 tok(思考ありは 235〜342 tok)へ倍増した。ReAct の scratchpad は思考の置き場所。
 - **課題が悪いと何も見えない**。検算できる問題は全水準が天井に張り付く。差が出たのは
   「有名問題の条件を変えた版」だけだった。
 
@@ -26,8 +42,8 @@ Qwen3.8-27B (Q4_K_M) を `llama-server --jinja` で立てた OpenAI 互換の口
 
 - 時間とトークンは推定せず serve の `timings` を使う。思考と本文の切り分けは
   `reasoning_content` を `/tokenize` に投げた**実トークン数**(文字数で代用しない)。
-- **採点の部分文字列一致は両方向に誤爆する**。「妥当ではありません」を
-  「妥当ではない」で拾えず正解を誤答に数え、結論が「50 円」でも解説中の「5円」を
-  拾って誤答を正解に数えた。対策は数字の境界つき正規表現を**結論(先頭 2 文)に
-  だけ**当てること。
+- **採点の部分文字列一致は両方向に誤爆する**(3 回踏んだ)。「妥当ではありません」を
+  「妥当ではない」で拾えず正解を誤答に数え、結論「50 円」でも解説中の「5円」を拾って
+  誤答を正解に数え、markdown 見出しの次の行の数字まで拾った。対策は数字の境界つき
+  正規表現・結論の 1 区切りだけに当てる・**全文を JSONL に残す**(`DUMP=path`)。
 - 温度 0.6 では 1 走行で何も言えない。水準内の分散を先に出し、差は Fisher で見る。

@@ -80,14 +80,35 @@ def ask(task: str, eff: str, max_tokens: int = 6144) -> dict:
             "finish": ch.get("finish_reason")}
 
 
+def head(ans: str, n: int = 1) -> str:
+    """結論が書かれている先頭 n 区切りだけを返す。⚠️ ここは 2 段で誤った:
+    ①区切りを `。` だけにすると、「## 答え: **1/4 (25%)**」のような句点のない
+    markdown 回答で全文が対象に落ち、後段の「1/2」を拾って**誤答を正解に数えた**
+    ②改行も区切りに足したうえで先頭 2 区切り取ると、見出しの**次の行**に同じ罠が
+    残った。よって改行で切り、**見出しだけの区切り(「## 結論」など)は捨てて**、
+    最初の実質的な 1 区切りだけを見る。"""
+    parts = [p.strip() for p in re.split(r"[。\n]+", ans) if p.strip()]
+    parts = [p for p in parts if len(re.sub(r"[#*\-:：\s]", "", p)) >= 3]
+    return "。".join(parts[:n])
+
+
 def judge(ans: str, want: list, ng: list) -> tuple:
     """(正答か, 既知の誤り型か)。⚠️ 素朴な部分文字列一致は両方向に誤爆する:
     「妥当ではありません」を「妥当ではない」で拾えず正解を誤答に数え、結論が
     「50 円」でも解説中の「5円」を拾って誤答を正解に数えた。よって
-    **数字の境界つき正規表現**を、**結論(先頭 2 文)にだけ**当てる。"""
-    span = "。".join(ans.split("。")[:2])
+    **数字の境界つき正規表現**を、**結論(先頭 2 区切り)にだけ**当てる。"""
+    span = head(ans)
     hit = any(re.search(w, span) for w in want)
     return hit, (not hit) and any(re.search(w, span) for w in ng)
+
+
+def dump(path: str, row: dict) -> None:
+    """全文を JSONL に落とす(採点を後から検算できるようにするため — 切り詰めた
+    標準出力だけ残すと、誤爆に気づけない)。"""
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
 def fisher(a: int, b: int, c: int, d: int) -> float:
@@ -128,6 +149,8 @@ def main() -> None:
                 else:
                     r = ask(task[0], eff)
                     r["hit"], r["ng"] = judge(r["ans"], task[1], task[2])
+                    dump(os.environ.get("DUMP", ""),
+                         {"mode": mode, "eff": eff, "task": ti, "rep": i, **r})
                     mark = "o" if r["hit"] else ("x-known" if r["ng"] else "x")
                     print(f"  {eff:6s} t{ti} #{i} {mark:7s} think={r['think']:5d} "
                           f"{r['secs']:6.1f}s | {r['ans'][:50]}", flush=True)
