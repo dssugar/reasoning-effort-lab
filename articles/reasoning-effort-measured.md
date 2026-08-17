@@ -3,7 +3,7 @@ title: "reasoning_effort を 4 水準で測ったら、まず自分の課題が�
 emoji: "🧠"
 type: "tech"
 topics: ["llm", "llamacpp", "qwen", "評価", "推論"]
-published: false
+published: true
 ---
 
 llama.cpp の `reasoning_effort` が、OpenAI 互換の top-level パラメータとして
