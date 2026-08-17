@@ -1,0 +1,55 @@
+=== reasoning_effort=(省略)  len=308
+<|im_start|>system
+Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+
+SYS-CANARY<|im_end|>
+<|im_start|>user
+X<|im_end|>
+<|im_start|>assistant
+<think>
+
+=== reasoning_effort=none  len=110
+<|im_start|>system
+SYS-CANARY<|im_end|>
+<|im_start|>user
+X<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+
+=== reasoning_effort=low  len=237
+<|im_start|>system
+Reasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.
+
+SYS-CANARY<|im_end|>
+<|im_start|>user
+X<|im_end|>
+<|im_start|>assistant
+<think>
+
+=== reasoning_effort=medium  len=99
+<|im_start|>system
+SYS-CANARY<|im_end|>
+<|im_start|>user
+X<|im_end|>
+<|im_start|>assistant
+<think>
+
+=== reasoning_effort=xhigh  len=308
+<|im_start|>system
+Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+
+SYS-CANARY<|im_end|>
+<|im_start|>user
+X<|im_end|>
+<|im_start|>assistant
+<think>
+
+=== chat_template のうち reasoning_effort を扱う行
+  47: {%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}
+  48: {%- if resolved_reasoning_effort not in ('xhigh', 'medium', 'low') %}
+  49: {{- raise_exception('Unexpected reasoning effort ' ~ reasoning_effort ~ '. Supported types are xhigh (default), medium, and low.') }}
+  51: {%- if resolved_reasoning_effort == 'xhigh' %}
+  53: {%- elif resolved_reasoning_effort == 'low' %}
